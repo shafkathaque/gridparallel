@@ -115,6 +115,35 @@ def test_figures_are_written(tmp_path):
     assert all(p.stat().st_size > 0 for p in paths)
 
 
+@pytest.mark.parametrize("count", [1, 4])
+def test_figures_support_any_number_of_lines(tmp_path, count):
+    case = load_case(CASE_FILE)
+    lines = tuple(replace(L1, name=f"Line {i + 1}") for i in range(count))
+    case = replace(case, system=ParallelSystem(lines, 230), p_mw=100)
+    assert len(save_all(case, tmp_path)) == len(FIGURES)
+
+
+@pytest.mark.parametrize("p_mw", [math.nan, math.inf, -1])
+def test_invalid_load_is_rejected(p_mw):
+    with pytest.raises(ValueError, match="p_mw"):
+        SYSTEM.solve(p_mw)
+
+
+@pytest.mark.parametrize(("old", "missing"), [("[load]", "load"), ("pf =", "load.pf")])
+def test_missing_case_entries_are_named(tmp_path, old, missing):
+    path = tmp_path / "case.toml"
+    new = "[other]" if old == "[load]" else "x ="
+    path.write_text(CASE_FILE.read_text().replace(old, new))
+    with pytest.raises(ValueError, match=f"missing: {missing}$"):
+        load_case(path)
+
+
+def test_cli_reports_no_efficiency_at_zero_load(capsys):
+    assert main(["solve", str(CASE_FILE), "--p", "0"]) == 0
+    out = capsys.readouterr().out
+    assert "n/a" in out and "nan" not in out
+
+
 def test_cli(capsys):
     assert main(["solve", str(CASE_FILE), "--outage", "Line 1", "--p", "100"]) == 0
     assert "Efficiency" in capsys.readouterr().out

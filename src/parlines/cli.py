@@ -15,11 +15,12 @@ from .system import Case, load_case
 def _report(case: Case) -> str:
     pt = case.system.solve(case.p_mw, case.pf)
     limit = case.system.max_load_mw(case.pf)
+    efficiency = "n/a" if np.isnan(pt.efficiency) else f"{100 * pt.efficiency:.2f} %"
     rows = [
         f"Load               {pt.s_load.real:9.2f} MW  {pt.s_load.imag:9.2f} Mvar",
         f"Source             {pt.s_sending.real:9.2f} MW  {pt.s_sending.imag:9.2f} Mvar",
         f"Losses             {pt.losses_mw:9.2f} MW",
-        f"Efficiency         {100 * pt.efficiency:9.2f} %",
+        f"Efficiency         {efficiency:>{9 if efficiency == 'n/a' else 11}}",
         f"Receiving voltage  {pt.vr_kv:9.2f} kV  ({pt.vr_pu:.4f} of sending)",
         f"Loadability limit  {limit:9.2f} MW  (margin {100 * (1 - case.p_mw / limit):.1f} %)",
         "",

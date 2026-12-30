@@ -41,12 +41,14 @@ STYLE = {
 
 
 def _configurations(case: Case) -> list[tuple[str, str, ParallelSystem]]:
-    outage = case.system.lines[0].name
-    return [
+    configs = [
         ("All lines", BLUE, case.system),
         ("All lines, charging ignored", ORANGE, case.system.without_charging()),
-        (f"{outage} out", AQUA, case.system.without_line(outage)),
     ]
+    if len(case.system.lines) > 1:  # losing the only line leaves nothing to solve
+        outage = case.system.lines[0].name
+        configs.append((f"{outage} out", AQUA, case.system.without_line(outage)))
+    return configs
 
 
 def load_sweep(case: Case) -> Figure:
@@ -88,7 +90,7 @@ def current_sharing(case: Case) -> Figure:
     """Sending-end current carried by each line against load."""
     colors = (BLUE, ORANGE, AQUA)
     if len(case.system.lines) > len(colors):
-        raise ValueError(f"current_sharing plots at most {len(colors)} lines")
+        colors = plt.get_cmap("turbo")(np.linspace(0.05, 0.95, len(case.system.lines)))
     top = 0.95 * case.system.max_load_mw(case.pf)
     loads = np.linspace(0, top, 100)
     points = [case.system.solve(p, case.pf) for p in loads]
@@ -102,7 +104,7 @@ def current_sharing(case: Case) -> Figure:
 
 
 def pv_curves(case: Case) -> Figure:
-    """PV (nose) curves with every line in service and after losing the first one."""
+    """PV (nose) curves with every line in service and, if others remain, without the first."""
     fig, ax = plt.subplots(figsize=(6.5, 4), layout="constrained")
     for label, color, system in _configurations(case)[::2]:
         limit = system.max_load_mw(case.pf)

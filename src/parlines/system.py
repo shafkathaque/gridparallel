@@ -108,8 +108,8 @@ class ParallelSystem:
         pf is lagging when positive, leading when negative. A PQ load has two
         voltage solutions; `stable=False` returns the lower branch of the PV curve.
         """
-        if p_mw < 0:
-            raise ValueError("p_mw must be non-negative")
+        if not math.isfinite(p_mw) or p_mw < 0:
+            raise ValueError("p_mw must be a finite, non-negative number")
         s = 1e6 * load_mva(p_mw, pf) / 3
         a2, a1, a0 = self._voltage_quadratic(s)
         disc = a1**2 - 4 * a2 * a0
@@ -161,6 +161,11 @@ def load_case(path: str | Path) -> Case:
     """Read a study case from TOML (see cases/default.toml)."""
     with open(path, "rb") as fh:
         raw = tomllib.load(fh)
+    missing = [key for key in ("sending_kv", "load", "lines") if key not in raw]
+    missing += [f"load.{key}" for key in ("p_mw", "pf") if key not in raw.get("load", {})
+                and "load" in raw]
+    if missing:
+        raise ValueError(f"case file is missing: {', '.join(missing)}")
     lines = tuple(Line(**entry) for entry in raw["lines"])
     if len({ln.name for ln in lines}) != len(lines):
         raise ValueError("line names must be unique")
