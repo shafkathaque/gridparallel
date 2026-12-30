@@ -1,0 +1,21 @@
+# Illustrative 230 kV double-circuit corridor. Values are typical of ACSR
+# overhead lines, chosen for demonstration; they describe no real installation.
+sending_kv = 230.0        # line-to-line, held constant
+
+[load]
+p_mw = 150.0
+pf = 0.95                 # lagging
+
+[[lines]]
+name = "Line 1"
+length_km = 200.0
+r = 0.060                 # ohm/km
+x = 0.480                 # ohm/km
+b = 3.4e-6                # S/km (shunt, line to neutral)
+
+[[lines]]
+name = "Line 2"
+length_km = 200.0
+r = 0.100
+x = 0.500
+b = 3.3e-6
